@@ -1,0 +1,10 @@
+{"id": 1, "msg": "You charged me twice for November. I want my money back.", "label": "billing|high", "tricky": false}
+{"id": 2, "msg": "The app freezes every time I open the settings page.", "label": "technical|low", "tricky": false}
+{"id": 3, "msg": "I can't log in since I changed my email, and now I've been billed for a plan I cancelled!", "label": "billing|high", "tricky": true}
+{"id": 4, "msg": "Oh great, another outage. Love paying for internet I can't use.", "label": "technical|high", "tricky": true}
+{"id": 5, "msg": "Can I get a PDF receipt for the December payment? The amount looks right; I just need it for expenses.", "label": "billing|low", "tricky": false}
+{"id": 6, "msg": "The production API has been returning 500s for the last hour. Our checkout integration is completely blocked.", "label": "technical|high", "tricky": false}
+{"id": 7, "msg": "The tooltip on the export button overlaps the label. Minor, but it makes the control hard to read.", "label": "technical|low", "tricky": false}
+{"id": 8, "msg": "The password reset link is broken, which is fun because my trial converts to a paid plan at midnight and I can't turn it off.", "label": "billing|high", "tricky": true}
+{"id": 9, "msg": "Fantastic. I pay for priority support and the status page has been a blank white screen since noon.", "label": "technical|high", "tricky": true}
+{"id": 10, "msg": "Is the $2 platform fee new, or did I just never notice it? Not asking for a refund, just curious.", "label": "billing|low", "tricky": true}
