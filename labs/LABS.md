@@ -55,3 +55,26 @@ No. D had the same accuracy and the same answers as C with roughly 1.8× the out
 
 ### Which version would I ship for 100,000 messages a day?
 B. It matches the best accuracy with the shortest prompt of the three, so it has the lowest input cost, and it also has the lowest output cost: about 3M output tokens a day (~$1.50 at Lab 1's $0.50 per 1M) against about 3.8M (~$1.90) for C and about 6.7M (~$3.35) for D. Input tokens were not recorded in this run, so the full per-call cost is not measured. Before shipping, I would rewrite the urgency rule to cover #8 and #9 and re-test on a larger set: with 10 messages and one run, each message is worth 10 points.
+## Lab 3: Variance
+
+* **Date:** December 21, 2026
+* **Model (`MODEL_FAST`):** `gpt-6-luna`
+* **Setup:** prompt C on the 5 tricky messages, 10 runs each at `temperature` 0.0 and 1.0, `reasoning.effort` set to `none` (with that setting the model accepted `temperature`)
+
+### Output
+
+```
+#3 temp=0.0: {'billing|high': 10}  (expected billing|high)
+#3 temp=1.0: {'billing|high': 10}  (expected billing|high)
+#4 temp=0.0: {'technical|high': 10}  (expected technical|high)
+#4 temp=1.0: {'technical|high': 10}  (expected technical|high)
+#8 temp=0.0: {'account|low': 10}  (expected billing|high)
+#8 temp=1.0: {'account|low': 10}  (expected billing|high)
+#9 temp=0.0: {'technical|low': 10}  (expected technical|high)
+#9 temp=1.0: {'technical|low': 10}  (expected technical|high)
+#10 temp=0.0: {'billing|low': 10}  (expected billing|low)
+#10 temp=1.0: {'billing|low': 10}  (expected billing|low)
+```
+
+### What I saw
+Temperature 0 never varied, and neither did 1.0: all 100 calls gave the same answer for a given message, 10/10 at both settings, so the score was 3/5 every time. The two misses (#8 and #9) are the same wrong answers as in Lab 2, repeated 20 times each, which makes them consistent errors in how the prompt defines urgency and not sampling noise. For testing AI features this means repeated runs are still the only way to know whether an answer is stable (Lab 2 saw #8 change between runs when a setting changed), but stable is not the same as correct: re-running or lowering temperature will not fix #8 and #9, only changing the prompt and re-measuring against labelled examples will.
