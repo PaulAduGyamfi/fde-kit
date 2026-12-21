@@ -78,3 +78,18 @@ B. It matches the best accuracy with the shortest prompt of the three, so it has
 
 ### What I saw
 Temperature 0 never varied, and neither did 1.0: all 100 calls gave the same answer for a given message, 10/10 at both settings, so the score was 3/5 every time. The two misses (#8 and #9) are the same wrong answers as in Lab 2, repeated 20 times each, which makes them consistent errors in how the prompt defines urgency and not sampling noise. For testing AI features this means repeated runs are still the only way to know whether an answer is stable (Lab 2 saw #8 change between runs when a setting changed), but stable is not the same as correct: re-running or lowering temperature will not fix #8 and #9, only changing the prompt and re-measuring against labelled examples will.
+## Lab 4: Streaming
+
+* **Date:** December 21, 2026
+* **Model (`MODEL_FAST`):** `gpt-6-luna`
+* **Setup:** one streamed call per prompt, long prompt is `sample.txt` repeated 8 times, `max_output_tokens` 800, `reasoning.effort` set to `none`, one unmeasured warm-up call first (without it the first call of the script was 1–2s slower to first token, whichever prompt it was)
+
+### Output
+
+```
+[short prompt] input 17 tok · TTFT 0.54s · total 4.64s · 124.3 output tok/s
+[long prompt] input 18338 tok · TTFT 0.64s · total 4.43s · 137.9 output tok/s
+```
+
+### What I saw
+The long input raised TTFT by 0.10s (0.64s vs 0.54s) for 18,321 more input tokens, which is within run-to-run noise: across three runs the difference ranged from 0.12s faster to 0.10s slower. Tokens per second did not drop, 124.3 for the short prompt and 137.9 for the long one, about 11% higher (5–11% higher across the three runs).
