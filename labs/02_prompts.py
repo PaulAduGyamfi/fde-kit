@@ -27,6 +27,7 @@ for v in versions:
             model=model,
             max_output_tokens=600,
             input=[{"role": "user", "content": prompt}],
+            reasoning={"effort": "low"},
         )
         latency = time.perf_counter() - t0
         reply = r.output_text
