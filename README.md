@@ -10,13 +10,15 @@ Thin async LLM adapter over Anthropic and OpenAI with retries, cost tracking, an
 import asyncio
 from fde_kit import complete
 
+
 async def main() -> None:
     res = await complete(
         [{"role": "user", "content": "Explain exponential backoff in one sentence."}],
         model="claude-haiku-4-5",
         system="Be concise.",
     )
-    print(f"{res.text}\n({res.input_tokens} in / {res.output_tokens} out · ${res.cost_usd:.6f})")
+    print(f"{res.text} (${res.cost_usd:.6f}, {res.latency_ms}ms)")
+
 
 asyncio.run(main())
 ```
