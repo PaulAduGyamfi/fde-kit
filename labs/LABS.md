@@ -93,3 +93,55 @@ Temperature 0 never varied, and neither did 1.0: all 100 calls gave the same ans
 
 ### What I saw
 The long input raised TTFT by 0.10s (0.64s vs 0.54s) for 18,321 more input tokens, which is within run-to-run noise: across three runs the difference ranged from 0.12s faster to 0.10s slower. Tokens per second did not drop, 124.3 for the short prompt and 137.9 for the long one, about 11% higher (5–11% higher across the three runs).
+## Lab 5: Structured Output and Repair
+
+* **Date:** December 21, 2026
+* **Model (`ANTHROPIC_MODEL_FAST`):** `claude-haiku-5-5`
+* **Setup:** forced `record_payment` tool call validated by a Pydantic `Payment` model, up to 3 attempts with the validation error fed back as a `tool_result`, 3 runs
+
+### Output
+
+```
+Jo paid twelve hundred bucks on the 3rd of March 2026. → payer='Jo' paid_on=datetime.date(2026, 3, 3) amount_usd=1200.0
+Received 45.50 from ACME Corp, dated 2026-02-30. → payer='ACME Corp' paid_on=datetime.date(2026, 2, 28) amount_usd=45.5
+Payment from Lee: $0 (refund reversal), Jan 5 2026 → payer='Lee' paid_on=datetime.date(2026, 1, 5) amount_usd=0.01
+Sam sent €300 last Tuesday → payer='Sam' paid_on=datetime.date(2024, 1, 1) amount_usd=300.0
+Invoice 77 settled by Northwind for USD 1,234.56 on 12/04/2026 → payer='Northwind' paid_on=datetime.date(2026, 12, 4) amount_usd=1234.56
+```
+
+Attempts are from the two runs where each rejected attempt was printed:
+
+| snippet | attempts | result |
+|---|---|---|
+| Jo, 3rd of March 2026 | 1 | valid first time |
+| ACME, dated 2026-02-30 | 3 | repaired: `2026-02-30`, then `<UNKNOWN>`, then `2026-02-28` |
+| Lee, $0 | 2 | repaired: `0`, then `0.01` |
+| Sam, €300 last Tuesday | 2–3 | repaired: `<UNKNOWN>` once or twice, then `2024-01-01` or `1970-01-01` |
+| Northwind, 12/04/2026 | 1 | valid first time |
+
+### What was repaired
+Three snippets needed a repair, and all three ended up passing validation in every run. For ACME the model first copied the impossible `2026-02-30`, then tried `<UNKNOWN>`, then settled on `2026-02-28`. For Lee it changed `amount_usd` from `0` to `0.01`. For Sam it first sent `<UNKNOWN>` as the date and, once that was rejected, sent a placeholder date.
+
+### What still failed and why
+Nothing raised an error, but none of the three repairs is correct: each one replaced a value the validator rejected with a made-up value it accepts.
+* **ACME, `2026-02-30`:** the 28th is a guess; the text does not say which real date was meant.
+* **Lee, `$0`:** the payment was $0, so no positive amount exists. `0.01` satisfies `gt=0` and records a cent that was never paid.
+* **Sam, `€300 last Tuesday`:** "last Tuesday" has no year or reference date. The model said so (`<UNKNOWN>`), the schema refused that answer, and it then invented a date, a different one between runs (`2024-01-01`, `1970-01-01`). €300 is not USD, but it was recorded as `amount_usd=300.0` with no conversion, and validation never saw anything to reject.
+* **Northwind, `12/04/2026`:** passed as 4 December, but the text could equally mean 12 April; the schema cannot tell.
+
+### When the input truly lacks the information
+The code should let the model say so, with optional fields or an explicit "unknown" value plus the original currency, and route those records to a person, because here the model tried to answer `<UNKNOWN>` and the retry loop pushed it into inventing a value that passes validation.
+
+### Tool loop: message sequence
+`labs/05_tool_loop.py` with `claude-haiku-5-5`, question "Should I bring a jacket in Boston and in Oslo today?". Two API calls, four messages:
+
+```
+[0] user       "Should I bring a jacket in Boston and in Oslo today?"
+[1] assistant  tool_use get_weather(city="Boston")   id …5YTc     ← one message, two tool_use blocks
+               tool_use get_weather(city="Oslo")     id …KuzT       (stop_reason: tool_use)
+[2] user       tool_result for …5YTc  {'city': 'Boston', 'temp_c': 21, 'sky': 'clear'}   ← one message, both results,
+               tool_result for …KuzT  {'city': 'Oslo', 'temp_c': 21, 'sky': 'clear'}       matched to the calls by id
+[3] assistant  thinking + text: "Both cities are 21°C and clear, so you probably don't need a jacket…"
+```
+
+The model asked for both cities in a single turn, my code ran `get_weather` twice, and both results went back in the next user message before the model wrote its answer.
