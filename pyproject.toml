@@ -1,7 +1,7 @@
 [project]
 name = "fde-kit"
-version = "0.1.0"
-description = "Add your description here"
+version = "0.1.2"
+description = "Thin async LLM adapter over Anthropic and OpenAI with retries, cost tracking, and JSONL call telemetry."
 readme = "README.md"
 authors = [
     { name = "PaulAduGyamfi", email = "pjadu7@gmail.com" }
